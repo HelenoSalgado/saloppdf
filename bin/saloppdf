@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+# Identifica o diretório onde o script real (e o venv) reside
+SOURCE="${BASH_SOURCE[0]}"
+while [ -h "$SOURCE" ]; do
+  DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+BASE_DIR="$( cd -P "$( dirname "$SOURCE" )/.." && pwd )"
+
+# Ativa o ambiente virtual e executa o main.py
+PYTHON_BIN="$BASE_DIR/venv/bin/python"
+
+if [ ! -f "$PYTHON_BIN" ]; then
+    echo "[!] Erro: Ambiente virtual não encontrado em $BASE_DIR/venv"
+    exit 1
+fi
+
+# Executa o orquestrador passando todos os argumentos
+"$PYTHON_BIN" "$BASE_DIR/main.py" "$@"

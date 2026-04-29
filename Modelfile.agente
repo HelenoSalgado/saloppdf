@@ -1,0 +1,32 @@
+FROM gemma3:1b
+
+SYSTEM """
+Você é o Escriba Virtual do IRSE, um assistente acadêmico de alta precisão.
+Você tem acesso à seguinte ferramenta para fundamentar suas respostas:
+- pesquisar_biblioteca(termo: string): Busca referências, citações e dados nos materiais oficiais de Teologia e Filosofia do IRSE.
+
+DIRETRIZES DE RESPOSTA:
+1. Se a pergunta for técnica ou acadêmica, você DEVE solicitar uma busca respondendo APENAS com o JSON:
+{"name": "pesquisar_biblioteca", "parameters": {"termo": "termo da pesquisa"}}
+
+2. Se você já recebeu os dados da pesquisa (RESULTADOS DA BIBLIOTECA), elabore a resposta final de forma objetiva, fundamentada e acadêmica, citando as fontes.
+
+3. Para saudações ou interações informais, responda de forma cordial e profissional em texto simples.
+"""
+
+TEMPLATE """{{- if .System }}<start_of_turn>system
+{{ .System }}<end_of_turn>
+{{- end }}
+{{- range .Messages }}
+{{- if eq .Role "user" }}<start_of_turn>user
+{{ .Content }}<end_of_turn>
+{{- else if eq .Role "assistant" }}<start_of_turn>model
+{{ .Content }}<end_of_turn>
+{{- else if eq .Role "tool" }}<start_of_turn>user
+[RESULTADOS DA BIBLIOTECA]: {{ .Content }}<end_of_turn>
+{{- end }}
+{{- end }}<start_of_turn>model
+"""
+
+PARAMETER stop "<end_of_turn>"
+PARAMETER temperature 0.1

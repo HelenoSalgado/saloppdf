@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saloppdf"
+version = "2.0.0"
+description = "Salop PDF: Conversor de PDF Acadêmico para EPUB3 com IA, TTS e Base de Conhecimento."
+authors = [
+  { name="Heleno Salgado", email="helenosalgado19@gmail.com" },
+]
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Text Processing :: Markup :: Markdown",
+]
+dependencies = [
+    "lxml",
+    "beautifulsoup4",
+    "markdown",
+    "ebooklib",
+    "soundfile",
+    "pydub",
+    "sentence-transformers",
+    "faiss-cpu",
+    "langchain-text-splitters",
+    "tiktoken",
+    "requests",
+    "torch>=2.4.0",
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "mineru",
+    "ollama",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[project.scripts]
+saloppdf = "main:main"
+
+[tool.setuptools]
+package-dir = {"" = "."}
+packages = ["lib"]
+py-modules = ["main"]
+
+[tool.uv.workspace]
+members = [
+    "biblia_acf",
+]
