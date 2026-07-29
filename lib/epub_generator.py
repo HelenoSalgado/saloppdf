@@ -94,7 +94,11 @@ class EpubGenerator:
         book.toc = tuple(toc_entries) if toc_entries else (epub.Link("capitulo.xhtml", book_name, "main"),)
         book.add_item(epub.EpubNcx())
         book.add_item(epub.EpubNav())
-        book.spine = ['nav', chapter]
+        
+        # O spine define a ordem de leitura. Removendo 'nav' daqui, 
+        # o livro começa direto no capítulo, mas o menu do leitor 
+        # (baseado no add_item(EpubNav)) continua funcionando.
+        book.spine = [chapter]
 
         epub.write_epub(str(epub_path), book, {})
         return True
