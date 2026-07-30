@@ -7,6 +7,7 @@ from lib.footnote_extractor import FootnoteExtractor
 from lib.latex_converter import LatexConverter
 from lib.text_normalizer import TextNormalizer
 from lib.quote_converter import QuoteConverter
+from core.globals.regex_catalog import RegexCatalog
 
 class MarkdownRefiner:
     def __init__(self, output_dir):
@@ -81,26 +82,22 @@ class MarkdownRefiner:
         """Junta parágrafos que foram quebrados indevidamente e garante quebras duplas."""
         
         # 1. Remover hífens de quebra de linha (de-hyphenation) - mais rigoroso
-        text = re.sub(r'([a-zA-Záàâãéèêíïóôõöúçñ])-\n+\s*([a-zA-Záàâãéèêíïóôõöúçñ])', r'\1\2', text)
+        text = RegexCatalog.DEHYPHENATION.sub(r'\1\2', text)
 
         # 2. Unir continuidade de frase (inclusive através de \n\n do Mineru se quebrado no meio da frase)
-        # Protege contra cabeçalhos e listas numeradas (ex: 1. ou 2) ), mas permite versículos bíblicos (ex: 8:2) )
-        pattern = re.compile(r'([a-zA-Záàâãéèêíïóôõöúçñ\u0370-\u03FF,;—–-])\n+(?![#\s\t*\-]|###|\d+[\.\)]\s)\s*([a-z\u0370-\u03FF0-9])')
-        text = pattern.sub(r'\1 \2', text)
+        text = RegexCatalog.PARAGRAPH_JOIN.sub(r'\1 \2', text)
 
         # 3. Unir padrões de diálogo/lista após dois-pontos
-        text = re.sub(r'(:)\n\s*([—–-])', r'\1 \2', text)
+        text = RegexCatalog.COLON_DIALOG_JOIN.sub(r'\1 \2', text)
         
         # 4. NORMALIZAÇÃO DE ESPAÇO VERTICAL
-        # Transforma quebras triplas ou mais em duplas
-        text = re.sub(r'\n{3,}', '\n\n', text)
+        text = RegexCatalog.VERTICAL_WHITESPACE.sub('\n\n', text)
         
-        # 5. GARANTIR QUEBRA DUPLA apenas onde parece ser fim de parágrafo (ponto, exclamação, etc)
-        # Mas não se já for seguido de nova linha ou se for cabeçalho
-        text = re.sub(r'([\.?!])\n(?![#\n\s\t])', r'\1\n\n', text)
+        # 5. GARANTIR QUEBRA DUPLA apenas onde parece ser fim de parágrafo
+        text = RegexCatalog.PARAGRAPH_BREAK_PUNCT.sub(r'\1\n\n', text)
         
         # 6. LIMPEZA FINAL DE ESPAÇOS
-        text = re.sub(r'[ \t]+', ' ', text)
+        text = RegexCatalog.MULTI_SPACES.sub(' ', text)
         
         return text.strip()
 
@@ -139,7 +136,7 @@ class MarkdownRefiner:
                 return f"![]({book_img_subdir}/{img_map[h]})"
             return ""
 
-        md_text = re.sub(r'!\[\]\((images/.*?)\)', img_replacer, md_text)
+        md_text = RegexCatalog.MD_IMAGE_LINK.sub(img_replacer, md_text)
 
         # 2. Limpeza de Artefatos e Parágrafos
         md_text = self.clean_latex_artifacts(md_text)

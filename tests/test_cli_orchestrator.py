@@ -1,7 +1,7 @@
 import argparse
 import pytest
 from pathlib import Path
-import main
+import cli.main as main
 
 def test_cli_argument_parser(monkeypatch):
     """Testa se o orquestrador aceita as flags corretas incluindo a flag nova --workers."""

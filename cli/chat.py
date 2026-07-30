@@ -7,7 +7,7 @@ from pathlib import Path
 import ollama
 
 # Adiciona caminhos para importar bibliotecas do projeto
-BASE_PROJ_DIR = Path(__file__).parent.absolute()
+BASE_PROJ_DIR = Path(__file__).parent.parent.absolute()
 sys.path.append(str(BASE_PROJ_DIR))
 
 from lib.query_engine import QueryEngine

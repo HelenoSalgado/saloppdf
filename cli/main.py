@@ -131,11 +131,11 @@ def main():
         print("[*] Passo 1: Gerando dataset acadêmico profundo...")
         env = os.environ.copy()
         env["PYTHONPATH"] = env.get("PYTHONPATH", "") + ":."
-        subprocess.run(["python", "training/prepare_academic_data.py"], env=env)
+        subprocess.run(["python", "scripts/llm/training/prepare_academic_data.py"], env=env)
         
         # 2. Preparar dados para o formato llm.c
         print("\n[*] Passo 2: Convertendo para formato binário (llm.c)...")
-        subprocess.run(["python", "prepare_llmc_data.py"])
+        subprocess.run(["python", "scripts/llm/core/prepare_llmc_data.py"])
         
         print("\n[+] Ciclo de treinamento acadêmico concluído.")
 

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+# Identifica o diretório onde o script real (e o venv) reside
+SOURCE="${BASH_SOURCE[0]}"
+while [ -h "$SOURCE" ]; do
+  DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+BASE_DIR="$( cd -P "$( dirname "$SOURCE" )/.." && pwd )"
+
+# Ativa o ambiente virtual (.venv padrão do uv ou venv legado) e executa o cli.chat
+if [ -f "$BASE_DIR/.venv/bin/python" ]; then
+    PYTHON_BIN="$BASE_DIR/.venv/bin/python"
+elif [ -f "$BASE_DIR/venv/bin/python" ]; then
+    PYTHON_BIN="$BASE_DIR/venv/bin/python"
+else
+    echo "[!] Erro: Ambiente virtual não encontrado em $BASE_DIR/.venv ou $BASE_DIR/venv"
+    exit 1
+fi
+
+# Executa o assistente de consulta (RAG Chat)
+"$PYTHON_BIN" -m cli.chat "$@"

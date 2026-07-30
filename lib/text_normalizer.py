@@ -1,4 +1,5 @@
 import re
+from core.globals.regex_catalog import RegexCatalog
 
 class TextNormalizer:
     def __init__(self):
@@ -38,21 +39,20 @@ class TextNormalizer:
             vers = m.group(4).replace(" ", "")
             return f"{num_prefix}{book} {cap}.{vers}"
 
-        text = re.sub(r'([1-3]\s+)?([A-Z]\s*[a-z]?)\s*~?\s*(\d+(?:\s+\d+)*)\s*\.\s*(\d+(?:\s+\d+)*)', 
-                      fix_biblical, text)
+        text = RegexCatalog.BIBLICAL_SCATTERED.sub(fix_biblical, text)
 
         # 3. Limpeza de underscores residuais entre letras
-        text = re.sub(r'([a-zA-Záàâãéèêíïóôõöúçñ])_([a-z])', r'\1\2', text)
+        text = RegexCatalog.UNDERSCORE_CLEANUP.sub(r'\1\2', text)
 
         # 4. Converter sobrescritos para âncoras de nota [^n]
         def sub_superscript(match):
             val = match.group(0).translate(self.superscripts)
             return f"[^{val}]"
         
-        text = re.sub(r'[¹²³⁴⁵⁶⁷⁸⁹⁰]+', sub_superscript, text)
+        text = RegexCatalog.SUPERSCRIPT_DIGITS.sub(sub_superscript, text)
 
         # 5. Normalização básica de espaços e pontuação colada
         text = text.replace(" .", ".").replace(" ,", ",").replace(" :", ":")
-        text = re.sub(r' {2,}', ' ', text)
+        text = RegexCatalog.MULTI_SPACES.sub(' ', text)
 
         return text.strip()

@@ -1,4 +1,5 @@
 import re
+from core.globals.regex_catalog import RegexCatalog
 
 class QuoteConverter:
     """
@@ -8,11 +9,8 @@ class QuoteConverter:
     redundantes de abertura e de fechamento sem alterar citações internas.
     """
     def __init__(self):
-        # Detecta parágrafo iniciando com uma ou mais aspas (curva, reta, angular, simples ou duplicadas)
-        self.start_pattern = re.compile(r'^[“"«]+\s*')
-        # Detecta aspas de fechamento externas no fim do parágrafo, precedendo pontuação final,
-        # nota de rodapé ou referência bíblica no fim do bloco
-        self.end_pattern = re.compile(r'[”"»]+(\s*(?:[\.\)\]!?]|\[\^|\(|$))')
+        self.start_pattern = RegexCatalog.QUOTE_START
+        self.end_pattern = RegexCatalog.QUOTE_END
 
     def convert(self, text):
         if not text:

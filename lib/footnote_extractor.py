@@ -1,4 +1,5 @@
 import re
+from core.globals.regex_catalog import RegexCatalog
 
 class FootnoteExtractor:
     def __init__(self):
@@ -51,11 +52,7 @@ class FootnoteExtractor:
 
     def _split_block_footnotes(self, text, anchors):
         """Divide um bloco de texto que possa conter mais de uma nota concatenada."""
-        not_footnote_words = r'(?:(?:Pedro|João|Coríntios|Reis|Crônicas|Samuel|Tessalonicenses|Timóteo|Macabeus|Co|Ts|Tm|Sm|Rs|Cr|Pe|Jo|ACF|NVI|ARA|ARC|-|–|—|\$|%)\b)'
-        pattern = re.compile(
-            rf'(?:^|(?<=[.\)\]!?\n])\s*|(?<=\^)\s*|(?<=\$\^)\s*|(?<=\[)\s*)(?:\$\^\s*|\^\s*|\[\s*)?(\d+)(?:\]|\.)?\s+(?!{not_footnote_words})(?=[A-ZÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑa-z"“\'~\\$\(])', 
-            re.IGNORECASE
-        )
+        pattern = RegexCatalog.get_footnote_split_pattern()
         matches = []
         for m in pattern.finditer(text):
             num = m.group(1)
@@ -114,21 +111,18 @@ class FootnoteExtractor:
         """
         Substitui 'palavra1' por 'palavra[^1]' apenas se a nota existir.
         """
-        not_bible = r'(?!\s*(?:Pedro|João|Coríntios|Reis|Crônicas|Samuel|Tessalonicenses|Timóteo|Macabeus|Co|Ts|Tm|Sm|Rs|Cr|Pe|Jo)\b)'
         sorted_nums = sorted(footnotes.keys(), key=int, reverse=True)
         
         for num in sorted_nums:
+            patterns = RegexCatalog.get_footnote_inject_patterns(num)
             # 1. Colado (SEM espaço) após letra ou pontuação de fechamento (ex: palavra1 ou SEVERA1)
-            pattern = re.compile(rf'(?<!\[)([a-zA-Z\u0370-\u03FFáàâãéèêíïóôõöúçñ\.,;?!\)"\'])({num})(?![:\d]){not_bible}', re.IGNORECASE)
-            text = pattern.sub(rf'\1[^{num}]', text)
+            text = patterns["stuck_punct"].sub(rf'\1[^{num}]', text)
             
             # 2. Com ^ (ex: 3:20 ^ 2 -> 3:20[^2] ou palavra ^ 15 -> palavra[^15])
-            pattern_caret = re.compile(rf'(?<!\[)(?:\s*\^\s*|\^)({num})(?![:\d]){not_bible}', re.IGNORECASE)
-            text = pattern_caret.sub(rf'[^{num}]', text)
+            text = patterns["caret"].sub(rf'[^{num}]', text)
             
             # 3. Casos colados em dígito anterior a parênteses/pontuação (ex: 177) -> 17[^7]) )
-            pattern_stuck_digit = re.compile(rf'(?<!\[)\b(\d{{1,2}})({num})(?=[\)\.,;?!])')
-            text = pattern_stuck_digit.sub(rf'\1[^{num}]', text)
+            text = patterns["stuck_digit"].sub(rf'\1[^{num}]', text)
             
         return text
 

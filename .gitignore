@@ -20,6 +20,10 @@ output/
 data/
 bin/.env
 .env
+# Scripts com integrações/tokens do Moodle
+scripts/integrations/moodle/
+integrations/moodle/
+bin/moodle-*
 venv/
 .venv/
 .python-version

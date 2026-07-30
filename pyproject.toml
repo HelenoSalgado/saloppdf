@@ -61,12 +61,12 @@ environments = [
 ]
 
 [project.scripts]
-saloppdf = "main:main"
+saloppdf = "cli.main:main"
+saloppdf-chat = "cli.chat:main"
 
 [tool.setuptools]
 package-dir = {"" = "."}
-packages = ["lib"]
-py-modules = ["main"]
+packages = ["lib", "cli", "core", "core.globals"]
 
 [tool.uv.workspace]
 members = [

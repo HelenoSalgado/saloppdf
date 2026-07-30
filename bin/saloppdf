@@ -19,5 +19,10 @@ else
     exit 1
 fi
 
-# Executa o orquestrador passando todos os argumentos
-"$PYTHON_BIN" "$BASE_DIR/main.py" "$@"
+# Executa o orquestrador ou subcomando integrado
+if [ "$1" == "chat" ]; then
+    shift
+    "$PYTHON_BIN" -m cli.chat "$@"
+else
+    "$PYTHON_BIN" -m cli.main "$@"
+fi
