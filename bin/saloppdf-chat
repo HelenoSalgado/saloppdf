@@ -20,4 +20,5 @@ else
 fi
 
 # Executa o assistente de consulta (RAG Chat)
+export PYTHONPATH="$BASE_DIR:$PYTHONPATH"
 "$PYTHON_BIN" -m cli.chat "$@"

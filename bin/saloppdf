@@ -20,6 +20,7 @@ else
 fi
 
 # Executa o orquestrador ou subcomando integrado
+export PYTHONPATH="$BASE_DIR:$PYTHONPATH"
 if [ "$1" == "chat" ]; then
     shift
     "$PYTHON_BIN" -m cli.chat "$@"
