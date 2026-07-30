@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "saloppdf"
 version = "2.0.0"
-description = "Salop PDF: Conversor de PDF Acadêmico para EPUB3 com IA, TTS e Base de Conhecimento."
+description = "Salop PDF: Conversor de PDF Acadêmico para EPUB3 com IA e Base de Conhecimento."
 authors = [
   { name="Heleno Salgado", email="helenosalgado19@gmail.com" },
 ]
@@ -21,8 +21,6 @@ dependencies = [
     "beautifulsoup4",
     "markdown",
     "ebooklib",
-    "soundfile",
-    "pydub",
     "sentence-transformers",
     "faiss-cpu",
     "langchain-text-splitters",

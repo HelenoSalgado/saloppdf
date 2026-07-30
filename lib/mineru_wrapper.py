@@ -6,11 +6,19 @@ from pathlib import Path
 class MineruWrapper:
     def __init__(self, venv_dir, cache_dir, use_gpu=False, lang="latin"):
         # Detecta o caminho correto do binário Python (suportando .venv ou venv)
-        venv_path = Path(venv_dir).absolute()
-        if not venv_path.exists() and Path(".venv").absolute().exists():
-            venv_path = Path(".venv").absolute()
-        elif not venv_path.exists() and Path("venv").absolute().exists():
-            venv_path = Path("venv").absolute()
+        PROJ_ROOT = Path(__file__).parent.parent.absolute()
+        venv_path = Path(venv_dir)
+        if not venv_path.is_absolute():
+            if (PROJ_ROOT / venv_path).exists():
+                venv_path = PROJ_ROOT / venv_path
+            else:
+                venv_path = venv_path.absolute()
+
+        if not venv_path.exists():
+            for name in [".venv", "venv"]:
+                if (PROJ_ROOT / name).exists():
+                    venv_path = PROJ_ROOT / name
+                    break
 
         if sys.platform == "win32":
             self.venv_python = venv_path / "Scripts" / "python.exe"
@@ -81,7 +89,9 @@ class MineruWrapper:
             cmd.extend(["-l", str(self.lang)])
         
         # O MinerU em alguns casos ignora num_workers do JSON, reforçamos aqui
-        env["PYTHONPATH"] = os.getcwd()
+        proj_root = str(Path(__file__).parent.parent.absolute())
+        existing_pp = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = f"{proj_root}:{existing_pp}" if existing_pp else proj_root
         
         try:
             # Executa exibindo o progresso no terminal para clareza e monitoramento

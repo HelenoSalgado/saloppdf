@@ -6,10 +6,15 @@ from bs4 import BeautifulSoup
 
 class EpubGenerator:
     def __init__(self, output_dir, style_css):
+        PROJ_ROOT = Path(__file__).parent.parent.absolute()
         self.output_dir = Path(output_dir).absolute()
         self.ebooks_dir = self.output_dir / "ebooks"
         self.md_dir = self.output_dir / "markdown"
-        self.style_css = Path(style_css).absolute()
+        style_path = Path(style_css)
+        if not style_path.exists() and (PROJ_ROOT / style_path).exists():
+            self.style_css = PROJ_ROOT / style_path
+        else:
+            self.style_css = style_path.absolute()
         self.ebooks_dir.mkdir(parents=True, exist_ok=True)
 
     def generate(self, book_name, md_text, img_hashes, img_map, metadata=None):

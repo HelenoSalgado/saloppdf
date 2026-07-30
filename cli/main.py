@@ -6,7 +6,6 @@ from functools import partial
 from lib.mineru_wrapper import MineruWrapper
 from lib.markdown_refiner import MarkdownRefiner
 from lib.epub_generator import EpubGenerator
-from lib.audio_generator import AudioGenerator
 from lib.knowledge_indexer import KnowledgeIndexer
 from lib.metadata_extractor import MetadataExtractor
 
@@ -33,8 +32,6 @@ def init_worker(args, output_path, cache_path):
     
     if args.epub:
         worker_tools['publisher'] = EpubGenerator(output_dir=output_path, style_css="style.css")
-    if args.tts:
-        worker_tools['audio'] = AudioGenerator(output_dir=output_path)
     if args.ai:
         worker_tools['indexer'] = KnowledgeIndexer(output_dir=output_path)
 
@@ -57,9 +54,7 @@ def process_book(pdf, args):
         if 'publisher' in tools:
             tools['publisher'].generate(book_name, md_text, img_hashes, img_map, metadata=metadata)
 
-        # 4. Áudio e Indexação (usam instâncias persistentes)
-        if 'audio' in tools:
-            tools['audio'].generate(book_name, md_text)
+        # 4. Indexação para IA
         if 'indexer' in tools:
             tools['indexer'].index(book_name)
 
@@ -68,6 +63,7 @@ def process_book(pdf, args):
     except Exception as e:
         print(f"[ERROR] {book_name}: {e}")
         return False
+
 
 def main():
     # Silencia avisos de hardware não suportado
@@ -81,7 +77,6 @@ def main():
     parser.add_argument("--gpu", action="store_true", help="Usar GPU para extração (MinerU)")
     parser.add_argument("--cpu", action="store_true", help="Forçar uso de CPU (Padrão)")
     parser.add_argument("--epub", action="store_true", help="Gerar livros em formato EPUB")
-    parser.add_argument("--tts", action="store_true", help="Gerar áudio (TTS)")
     parser.add_argument("--ai", action="store_true", help="Indexar para IA")
     parser.add_argument("--training", action="store_true", help="Treinar modelo de linguagem local")
     parser.add_argument("--lang", default="latin", help="Idioma/alfabeto para OCR do MinerU (ex: latin, pt, en). Padrão: latin")

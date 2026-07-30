@@ -9,11 +9,9 @@ Status atual: **Ativo - Fase de Produção e Treinamento**
 - [x] Servidor de Preview Live-Reload com injeção de CSS Acadêmico.
 - [x] Binário Global (`saloppdf`) instalável no sistema.
 
-## ✅ Concluído (Fase 2: Multimídia & IA Base)
-- [x] Kokoro TTS Oficial com sotaque brasileiro e suporte multi-idioma (Blending).
-- [x] Narração MP3 (64kbps) com Pitch Shift e Pausas de Respiração.
+## ✅ Concluído (Fase 2: IA & Base de Conhecimento)
 - [x] Base de Conhecimento Vetorial (FAISS + Embeddings Multilingue).
-- [x] Chat Interativo de Busca Acadêmica (`chat.py`).
+- [x] Chat Interativo de Busca Acadêmica (`saloppdf chat`).
 
 ## 🚀 Em Progresso (Fase 3: Inteligência Local)
 - [ ] Treinamento do Modelo Híbrido (Academic GPT - Baseado no Gemma 3:1b).
