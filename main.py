@@ -27,7 +27,7 @@ def init_worker(args, output_path, cache_path):
     # Cache de instâncias
     global worker_tools
     # Passa a preferência de GPU para o MinerU wrapper
-    worker_tools['mineru'] = MineruWrapper(venv_dir="./venv", cache_dir=cache_path, use_gpu=args.gpu)
+    worker_tools['mineru'] = MineruWrapper(venv_dir=".venv", cache_dir=cache_path, use_gpu=args.gpu)
     worker_tools['refiner'] = MarkdownRefiner(output_dir=output_path)
     worker_tools['meta'] = MetadataExtractor(output_dir=output_path)
     
@@ -84,29 +84,18 @@ def main():
     parser.add_argument("--tts", action="store_true", help="Gerar áudio (TTS)")
     parser.add_argument("--ai", action="store_true", help="Indexar para IA")
     parser.add_argument("--training", action="store_true", help="Treinar modelo de linguagem local")
+    parser.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1), help="Número de workers em paralelo")
     args = parser.parse_args()
 
     # Forçar CPU se solicitado
     if args.cpu:
         args.gpu = False
 
-    # Caminhos e Instâncias
+    # Caminhos
     output_path = Path(args.output).absolute()
     cache_path = Path(args.cache).absolute() if args.cache else output_path / ".mineru_cache"
-    
-    # Inicia os módulos
-    mineru = MineruWrapper(venv_dir="./venv", cache_dir=cache_path)
-    refiner = MarkdownRefiner(output_dir=output_path)
-    publisher = EpubGenerator(output_dir=output_path, style_css="style.css")
-    meta_extractor = MetadataExtractor(output_dir=output_path)
-    
-    audio_gen = None
-    if args.tts:
-        audio_gen = AudioGenerator(output_dir=output_path)
-        
-    indexer = None
-    if args.ai:
-        indexer = KnowledgeIndexer(output_dir=output_path)
+    output_path.mkdir(parents=True, exist_ok=True)
+    cache_path.mkdir(parents=True, exist_ok=True)
 
     # Busca PDFs
     input_path = Path(args.input)
@@ -119,11 +108,11 @@ def main():
         print("[!] Nenhum PDF encontrado.")
         return
 
-    print(f"[*] Iniciando processamento paralelo de {len(pdf_files)} arquivos (Cores: 4).")
+    print(f"[*] Iniciando processamento paralelo de {len(pdf_files)} arquivos (Workers: {args.workers}).")
 
-    # Orquestra o processamento paralelo com inicializador persistente
+    # Orquestra o processamento paralelo com inicializador persistente em cada worker
     with multiprocessing.Pool(
-        processes=4, 
+        processes=args.workers, 
         initializer=init_worker, 
         initargs=(args, output_path, cache_path)
     ) as pool:

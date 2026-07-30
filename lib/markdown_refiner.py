@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 from lib.footnote_extractor import FootnoteExtractor
 from lib.latex_converter import LatexConverter
+from lib.text_normalizer import TextNormalizer
 
 class MarkdownRefiner:
     def __init__(self, output_dir):
@@ -13,6 +14,7 @@ class MarkdownRefiner:
         self.json_dir = self.output_dir / "json"
         self.fn_extractor = FootnoteExtractor()
         self.latex_converter = LatexConverter()
+        self.normalizer = TextNormalizer()
         for d in [self.md_dir, self.json_dir]: d.mkdir(parents=True, exist_ok=True)
 
     def _get_hash(self, file_path):
@@ -140,6 +142,7 @@ class MarkdownRefiner:
 
         # 2. Limpeza de Artefatos e Parágrafos
         md_text = self.clean_latex_artifacts(md_text)
+        md_text = self.normalizer.normalize(md_text)
         md_text = self.clean_zombie_tables(md_text)
         md_text = self.join_broken_paragraphs(md_text)
 

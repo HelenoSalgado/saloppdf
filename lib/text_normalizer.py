@@ -31,9 +31,15 @@ class TextNormalizer:
             text = text.replace(fault, fix)
 
         # 2. Corrigir referências bíblicas espalhadas (Ex: Rm ~ 1 5 . 4 -> Rm 15.4)
-        # Tenta capturar o padrão Livro ~ Cap . Vers
-        text = re.sub(r'([1-3]\s*)?[A-Z][a-z]?\s*~\s*(\d+)\s*\.\s*(\d+)', 
-                      lambda m: m.group(0).replace(" ", "").replace("~", ""), text)
+        def fix_biblical(m):
+            num_prefix = (m.group(1) or "").replace(" ", "") + " " if m.group(1) else ""
+            book = m.group(2).replace(" ", "")
+            cap = m.group(3).replace(" ", "")
+            vers = m.group(4).replace(" ", "")
+            return f"{num_prefix}{book} {cap}.{vers}"
+
+        text = re.sub(r'([1-3]\s+)?([A-Z]\s*[a-z]?)\s*~\s*(\d+(?:\s+\d+)*)\s*\.\s*(\d+(?:\s+\d+)*)', 
+                      fix_biblical, text)
 
         # 3. Limpeza de underscores residuais entre letras
         text = re.sub(r'([a-zA-Záàâãéèêíïóôõöúçñ])_([a-z])', r'\1\2', text)

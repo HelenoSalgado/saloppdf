@@ -7,6 +7,7 @@ import soundfile as sf
 import torch
 from pydub import AudioSegment
 import io
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 try:
     from kokoro import KPipeline
@@ -80,7 +81,40 @@ class AudioGenerator:
                 chapters.append({"title": title, "content": clean_content})
         return chapters
 
-    def generate(self, book_name, md_content):
+    def _process_chapter(self, idx, cap, book_audio_dir):
+        safe_title = "".join(c for c in cap['title'] if c.isalnum() or c in (' ', '_')).strip()
+        filename = f"{idx+1:02d}_{safe_title}.mp3"
+        filepath = book_audio_dir / filename
+        if filepath.exists(): return True
+
+        print(f"    [>] {filename}...")
+        chunks = self._detect_chunks(cap['content'])
+        
+        final_segment = AudioSegment.empty()
+        short_pause = AudioSegment.silent(duration=800, frame_rate=24000)
+        
+        for lang, text_chunk in chunks:
+            try:
+                if self.pipelines.get(lang) is None: continue
+                gen = self.pipelines[lang](text_chunk, voice=self.voices[lang], speed=1.05)
+                chunk_audio_list = []
+                for _, _, audio in gen:
+                    chunk_audio_list.append(audio)
+                
+                if chunk_audio_list:
+                    combined = np.concatenate(chunk_audio_list)
+                    audio_int16 = (combined * 32767).astype(np.int16)
+                    seg = AudioSegment(audio_int16.tobytes(), frame_rate=24000, sample_width=2, channels=1)
+                    seg = self._apply_pitch_shift(seg, octaves=-0.06)
+                    final_segment += seg + short_pause
+            except Exception as e:
+                print(f"    [!] Erro em chunk de {filename}: {e}")
+
+        if len(final_segment) > 0:
+            final_segment.export(str(filepath), format="mp3", bitrate="64k")
+        return True
+
+    def generate(self, book_name, md_content, max_workers=4):
         self._init_context()
         book_audio_dir = self.audio_root / book_name
         book_audio_dir.mkdir(parents=True, exist_ok=True)
@@ -88,42 +122,17 @@ class AudioGenerator:
         chapters = self.split_into_chapters(md_content)
         if not chapters: chapters = [{"title": "Completo", "content": md_content}]
 
-        print(f"[*] [TTS] Gerando Audiobooks (Alex-Grave) para {book_name}")
+        print(f"[*] [TTS] Gerando Audiobooks (Alex-Grave) para {book_name} em paralelo ({len(chapters)} capítulos)")
 
-        for idx, cap in enumerate(chapters):
-            safe_title = "".join(c for c in cap['title'] if c.isalnum() or c in (' ', '_')).strip()
-            filename = f"{idx+1:02d}_{safe_title}.mp3"
-            filepath = book_audio_dir / filename
-            if filepath.exists(): continue
-
-            print(f"    [>] {filename}...")
-            chunks = self._detect_chunks(cap['content'])
-            
-            final_segment = AudioSegment.empty()
-            # 800ms de silêncio entre sentenças para 'respirar'
-            short_pause = AudioSegment.silent(duration=800, frame_rate=24000)
-            
-            for lang, text_chunk in chunks:
+        with ThreadPoolExecutor(max_workers=min(max_workers, len(chapters) or 1)) as executor:
+            futures = [
+                executor.submit(self._process_chapter, idx, cap, book_audio_dir)
+                for idx, cap in enumerate(chapters)
+            ]
+            for future in as_completed(futures):
                 try:
-                    # Velocidade ligeiramente aumentada para compensar o pitch shift
-                    gen = self.pipelines[lang](text_chunk, voice=self.voices[lang], speed=1.05)
-                    chunk_audio_list = []
-                    for _, _, audio in gen:
-                        chunk_audio_list.append(audio)
-                    
-                    if chunk_audio_list:
-                        combined = np.concatenate(chunk_audio_list)
-                        audio_int16 = (combined * 32767).astype(np.int16)
-                        seg = AudioSegment(audio_int16.tobytes(), frame_rate=24000, sample_width=2, channels=1)
-                        
-                        # Pitch shift mais sutil (-0.06 em vez de -0.15)
-                        seg = self._apply_pitch_shift(seg, octaves=-0.06)
-                        
-                        final_segment += seg + short_pause
+                    future.result()
                 except Exception as e:
-                    print(f"    [!] Erro: {e}")
-
-            if len(final_segment) > 0:
-                final_segment.export(str(filepath), format="mp3", bitrate="64k")
+                    print(f"    [!] Erro no capítulo do TTS: {e}")
 
         return True

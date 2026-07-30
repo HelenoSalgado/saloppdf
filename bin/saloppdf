@@ -9,11 +9,13 @@ while [ -h "$SOURCE" ]; do
 done
 BASE_DIR="$( cd -P "$( dirname "$SOURCE" )/.." && pwd )"
 
-# Ativa o ambiente virtual e executa o main.py
-PYTHON_BIN="$BASE_DIR/venv/bin/python"
-
-if [ ! -f "$PYTHON_BIN" ]; then
-    echo "[!] Erro: Ambiente virtual não encontrado em $BASE_DIR/venv"
+# Ativa o ambiente virtual (.venv padrão do uv ou venv legado) e executa o main.py
+if [ -f "$BASE_DIR/.venv/bin/python" ]; then
+    PYTHON_BIN="$BASE_DIR/.venv/bin/python"
+elif [ -f "$BASE_DIR/venv/bin/python" ]; then
+    PYTHON_BIN="$BASE_DIR/venv/bin/python"
+else
+    echo "[!] Erro: Ambiente virtual não encontrado em $BASE_DIR/.venv ou $BASE_DIR/venv"
     exit 1
 fi
 
