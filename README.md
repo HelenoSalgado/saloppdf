@@ -8,23 +8,24 @@ Desenvolvido originalmente para o **Instituto Reformado Santo Evangelho (IRSE)**
 
 ## ✨ Principais Funcionalidades
 
--   **Extração de Alta Fidelidade:** Utiliza o motor `MinerU` para converter PDFs complexos em Markdown estruturado, preservando tabelas, fórmulas e formatação.
--   **Refinamento Acadêmico:** Limpeza automática de artefatos de OCR e extração inteligente de notas de rodapé (`FootnoteExtractor`).
--   **Geração de EPUB3:** Criação de e-books com suporte a CSS customizado e metadados ricos.
+-   **Extração de Alta Fidelidade:** Utiliza o motor `MinerU` para converter PDFs complexos em Markdown estruturado, preservando tabelas, fórmulas e formatação com suporte a idiomas/alfabetos customizáveis (`--lang`).
+-   **Refinamento Acadêmico & Catálogo Universal:** Limpeza automática de artefatos de OCR, formatação de diálogos/aspas e extração inteligente de notas de rodapé (`FootnoteExtractor`) impulsionadas pelo catálogo centralizado `RegexCatalog`.
+-   **Geração de EPUB3:** Criação de e-books com suporte a CSS customizado, âncoras de notas bidirecionais e metadados ricos.
 -   **Multimídia (TTS):** Geração de narrações em áudio usando o motor `Kokoro`, com sotaque brasileiro e suporte a termos técnicos.
 -   **Base de Conhecimento IA (RAG):** Indexação vetorial com `FAISS` para buscas semânticas profundas nos materiais processados.
--   **Persona Especializada:** Integração com Ollama (Gemma 3:1b) atuando como o "Escriba Virtual", um assistente acadêmico conciso e erudito.
+-   **Persona Especializada (Escriba Virtual):** Interação por chat no terminal integrada via CLI, rodando localmente com modelos como Gemma 3:1b.
+-   **Segurança & Telemetria:** Controle de tokens via `.env` protegido e telemetria de performance (TTFT) no chat RAG.
 
 ---
 
 ## 🛠️ Tecnologias Utilizadas
 
 -   **Linguagem:** Python 3.11+
--   **Extração:** [MinerU](https://github.com/opendatalab/MinerU)
+-   **Gerenciador de Pacotes/Workspace:** [UV](https://github.com/astral-sh/uv) (`.venv`)
+-   **Extração:** [MinerU](https://github.com/opendatalab/MinerU) (suporte a CPU/GPU e paralelismo com `--workers`)
 -   **IA/LLM:** [Ollama](https://ollama.com/) (Gemma 3:1b / Gemma 3-Agente)
 -   **Busca Vetorial:** FAISS & Sentence-Transformers
--   **TTS:** Kokoro (via `lib.audio_generator`)
--   **Ambiente:** UV (Gerenciamento de pacotes e workspace)
+-   **TTS:** Kokoro (`lib.audio_generator`)
 
 ---
 
@@ -42,46 +43,74 @@ Desenvolvido originalmente para o **Instituto Reformado Santo Evangelho (IRSE)**
     cd saloppdf
     ```
 
-2.  **Execute o script de configuração:**
+2.  **Configure o arquivo de variáveis de ambiente (`.env`):**
+    Copie o arquivo de exemplo e preencha com seus tokens (Moodle/Kaggle), caso utilize as integrações externas:
+    ```bash
+    cp .env.example .env
+    ```
+
+3.  **Execute o script de configuração ou sincronize com o UV:**
     ```bash
     chmod +x setup.sh
     ./setup.sh
+    # Ou via UV diretamente:
+    uv sync
     ```
-    *Este script criará a estrutura de pastas, configurará o ambiente virtual e baixará os modelos de IA necessários.*
 
 ---
 
 ## 📖 Uso
 
 ### 1. Processamento de PDFs em Massa
-Converta uma pasta de PDFs para Markdown, EPUB, Áudio e Índice de IA:
+Converta uma pasta de PDFs para Markdown, EPUB, Áudio e Índice de IA usando o binário principal:
 ```bash
-./bin/saloppdf data/pdfs output/ --epub --tts --ai
+./bin/saloppdf data/pdfs output/ --epub --tts --ai --workers 2 --lang latin
 ```
 
-### 2. Chat Acadêmico (RAG)
-Interaja com sua base de conhecimento usando o Escriba Virtual:
+### 2. Chat Acadêmico (RAG - Escriba Virtual)
+Interaja com sua base de conhecimento através do subcomando `chat` integrado ou do binário avulso:
 ```bash
-python3 chat.py
+# Via subcomando integrado:
+./bin/saloppdf chat "Qual a doutrina principal ensinada em Romanos 9?"
+
+# Ou via binário avulso do assistente:
+./bin/saloppdf-chat "Qual a doutrina principal ensinada em Romanos 9?"
 ```
 
-### 3. Argumentos da CLI
--   `--gpu`: Usa aceleração por hardware para extração do MinerU.
--   `--epub`: Gera arquivos `.epub`.
--   `--tts`: Gera narração em `.mp3`.
--   `--ai`: Indexa o conteúdo para busca semântica.
--   `--training`: Prepara dados para fine-tuning local.
+### 3. Principais Argumentos da CLI
+-   `--cache CACHE`: Define pasta personalizada de cache do MinerU.
+-   `--gpu`: Ativa aceleração por GPU para OCR e extração no MinerU.
+-   `--cpu`: Força uso de CPU (Padrão).
+-   `--epub`: Gera livros no formato EPUB3 com formatação aprimorada.
+-   `--tts`: Gera narração em áudio MP3 (TTS com Kokoro).
+-   `--ai`: Indexa o conteúdo convertido na base de busca semântica FAISS.
+-   `--lang LANG`: Idioma/alfabeto para o OCR do MinerU (`latin`, `pt`, `en`, etc. Padrão: `latin`).
+-   `--workers WORKERS`: Número de workers em paralelo para processamento em lote.
+-   `--training`: Prepara e gera datasets acadêmicos para fine-tuning local.
 
 ---
 
 ## 📂 Estrutura do Projeto
 
--   `bin/`: Binários executáveis do sistema.
--   `lib/`: Core do projeto (motores de extração, TTS, indexadores).
--   `data/`: Armazenamento de PDFs brutos e bases de conhecimento.
--   `output/`: Resultados do processamento (Ebooks, Markdown, Metadados).
--   `docs/`: Especificações técnicas e Roadmap.
--   `training/`: Scripts e datasets para treinamento de modelos de linguagem.
+-   `bin/`: Binários executáveis da ferramenta (`saloppdf` e `saloppdf-chat`).
+-   `cli/`: Pontos de entrada e interfaces de linha de comando (`main.py` e `chat.py`).
+-   `core/`: Núcleo de regras globais do sistema, incluindo o Catálogo Universal de Regex (`core/globals/regex_catalog.py`).
+-   `lib/`: Motores e componentes de processamento (normalizador, extrator de notas, refinação markdown, TTS, EPUB, RAG).
+-   `scripts/`: Scripts auxiliares e de integração organizados por domínio:
+    -   `dev/`: Ferramentas de desenvolvimento e servidores de preview.
+    -   `integrations/moodle/`: Scripts de integração com o catálogo e sincronização Moodle IRSE.
+    -   `llm/`: Scripts de preparação de dados (`llm.c`), treinamento em GPU e pipelines do Kaggle.
+-   `tests/`: Suíte completa de testes unitários e testes de regressão acadêmica.
+-   `data/` & `output/`: Armazenamento de PDFs de entrada, cache vetorial e publicações geradas.
+
+---
+
+## 🧪 Testes
+
+Execute a suíte de testes unitários e de regressão do projeto:
+```bash
+uv run --with pytest pytest -v
+```
 
 ---
 
