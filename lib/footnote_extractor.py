@@ -51,8 +51,11 @@ class FootnoteExtractor:
 
     def _split_block_footnotes(self, text, anchors):
         """Divide um bloco de texto que possa conter mais de uma nota concatenada."""
-        not_footnote_words = r'(?:Pedro|João|Coríntios|Reis|Crônicas|Samuel|Tessalonicenses|Timóteo|Macabeus|Co|Ts|Tm|Sm|Rs|Cr|Pe|Jo|-|–|—|\$|%)\b'
-        pattern = re.compile(rf'(?:^|(?<=\s))(?:\[|\^\s*)?(\d+)(?:\]|\.)?\s+(?!{not_footnote_words})(?=[A-ZÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑa-z"“\'A-Z0-9~])', re.IGNORECASE)
+        not_footnote_words = r'(?:(?:Pedro|João|Coríntios|Reis|Crônicas|Samuel|Tessalonicenses|Timóteo|Macabeus|Co|Ts|Tm|Sm|Rs|Cr|Pe|Jo|ACF|NVI|ARA|ARC|-|–|—|\$|%)\b)'
+        pattern = re.compile(
+            rf'(?:^|(?<=[.\)\]!?\n])\s*(?:\$\^\s*|\^\s*|\[\s*)?|(?<=\^)\s*|(?<=\$\^)\s*)(\d+)(?:\]|\.)?\s+(?!{not_footnote_words})(?=[A-ZÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑa-z"“\'~\\$\(])', 
+            re.IGNORECASE
+        )
         matches = []
         for m in pattern.finditer(text):
             num = m.group(1)

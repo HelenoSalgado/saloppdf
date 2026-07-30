@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 
 class MineruWrapper:
-    def __init__(self, venv_dir, cache_dir, use_gpu=False):
+    def __init__(self, venv_dir, cache_dir, use_gpu=False, lang="latin"):
         # Detecta o caminho correto do binário Python (suportando .venv ou venv)
         venv_path = Path(venv_dir).absolute()
         if not venv_path.exists() and Path(".venv").absolute().exists():
@@ -20,6 +20,7 @@ class MineruWrapper:
         self.cache_dir = Path(cache_dir).absolute()
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.use_gpu = use_gpu
+        self.lang = lang
 
     def run(self, pdf_path, max_threads=4):
         book_name = pdf_path.stem
@@ -76,6 +77,8 @@ class MineruWrapper:
             "-b", "pipeline",
             "--device", device
         ]
+        if self.lang:
+            cmd.extend(["-l", str(self.lang)])
         
         # O MinerU em alguns casos ignora num_workers do JSON, reforçamos aqui
         env["PYTHONPATH"] = os.getcwd()

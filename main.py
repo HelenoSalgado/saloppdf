@@ -26,8 +26,8 @@ def init_worker(args, output_path, cache_path):
     
     # Cache de instâncias
     global worker_tools
-    # Passa a preferência de GPU para o MinerU wrapper
-    worker_tools['mineru'] = MineruWrapper(venv_dir=".venv", cache_dir=cache_path, use_gpu=args.gpu)
+    # Passa a preferência de GPU e idioma para o MinerU wrapper
+    worker_tools['mineru'] = MineruWrapper(venv_dir=".venv", cache_dir=cache_path, use_gpu=args.gpu, lang=getattr(args, 'lang', 'latin'))
     worker_tools['refiner'] = MarkdownRefiner(output_dir=output_path)
     worker_tools['meta'] = MetadataExtractor(output_dir=output_path)
     
@@ -84,6 +84,7 @@ def main():
     parser.add_argument("--tts", action="store_true", help="Gerar áudio (TTS)")
     parser.add_argument("--ai", action="store_true", help="Indexar para IA")
     parser.add_argument("--training", action="store_true", help="Treinar modelo de linguagem local")
+    parser.add_argument("--lang", default="latin", help="Idioma/alfabeto para OCR do MinerU (ex: latin, pt, en). Padrão: latin")
     parser.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1), help="Número de workers em paralelo")
     args = parser.parse_args()
 

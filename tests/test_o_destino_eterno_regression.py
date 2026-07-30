@@ -54,6 +54,10 @@ def test_o_destino_eterno_regression(tmp_path):
     assert "[[^" not in md_text, "Regressão: Encontrados colchetes duplos [[^ no texto gerado!"
     assert "Gálatas 3: 2 4" not in md_text and "[^2] 3" not in md_text, "Regressão: Referência 'Gálatas 3:24' apareceu quebrada por espaços ou substituição indevida!"
 
-    # 6. Verificar quantidade expressiva de notas recuperadas (mínimo de 30 notas extraídas)
+    # 6. Verificar integridade da Nota 6 (que não seja truncada em Romanos 9:11)
+    assert "[^6]" in md_text, "Nota 6 não foi extraída"
+    assert "rebelião, imoralidade e profanidade" in md_text, "Regressão: A Nota 6 foi truncada em Romanos 9:11 e perdeu seu texto final!"
+
+    # 7. Verificar quantidade expressiva de notas recuperadas (mínimo de 34 notas extraídas de 35)
     extracted_count = md_text.count("[^") // 2  # Cada nota tem [^N] no texto e [^N]: no rodapé
-    assert extracted_count >= 30, f"Esperado pelo menos 30 notas extraídas, mas foram encontradas cerca de {extracted_count}"
+    assert extracted_count >= 34, f"Esperado pelo menos 34 notas extraídas, mas foram encontradas cerca de {extracted_count}"
