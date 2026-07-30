@@ -61,3 +61,10 @@ def test_o_destino_eterno_regression(tmp_path):
     # 7. Verificar quantidade expressiva de notas recuperadas (mínimo de 34 notas extraídas de 35)
     extracted_count = md_text.count("[^") // 2  # Cada nota tem [^N] no texto e [^N]: no rodapé
     assert extracted_count >= 34, f"Esperado pelo menos 34 notas extraídas, mas foram encontradas cerca de {extracted_count}"
+
+    # 8. Verificar conversão de parágrafos de citação para Markdown em bloco (> ) e remoção de aspas redundantes
+    assert "> E assim removemos o estigma de absurdo" in md_text, "Falha na conversão para citação Markdown (> E assim removemos...)"
+    assert "“E assim removemos o estigma" not in md_text, "Aspas redundantes não foram removidas do início da citação Markdown"
+    assert "conveniente[^17]." in md_text, "Aspas de fechamento redundantes no fim da citação não foram removidas adequadamente"
+    assert "> Os calvinistas, naturalmente, afirmam" in md_text, "Falha na conversão do parágrafo de citação dos calvinistas para > "
+    assert "na Cruz[^8]." in md_text, "Aspas redundantes ao fim do bloco antes do ponto não foram limpas"

@@ -6,6 +6,7 @@ from pathlib import Path
 from lib.footnote_extractor import FootnoteExtractor
 from lib.latex_converter import LatexConverter
 from lib.text_normalizer import TextNormalizer
+from lib.quote_converter import QuoteConverter
 
 class MarkdownRefiner:
     def __init__(self, output_dir):
@@ -15,6 +16,7 @@ class MarkdownRefiner:
         self.fn_extractor = FootnoteExtractor()
         self.latex_converter = LatexConverter()
         self.normalizer = TextNormalizer()
+        self.quote_converter = QuoteConverter()
         for d in [self.md_dir, self.json_dir]: d.mkdir(parents=True, exist_ok=True)
 
     def _get_hash(self, file_path):
@@ -156,7 +158,10 @@ class MarkdownRefiner:
         # Orquestra extração inteligente e injeção no texto
         md_text, footnotes = self.fn_extractor.process(md_text, raw_notes_blocks)
 
-        # 4. Formatar Markdown Final e Lista de Notas
+        # 4. Converter parágrafos de citação para formato Markdown em bloco (> )
+        md_text = self.quote_converter.convert(md_text)
+
+        # 5. Formatar Markdown Final e Lista de Notas
         md_text = md_text.strip() + "\n\n"
         if footnotes:
             for num in sorted(footnotes.keys(), key=int):

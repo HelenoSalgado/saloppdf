@@ -10,6 +10,7 @@ def test_mineru_cache_no_prefix_collision(tmp_path):
     # Livro 1 no cache
     book1_dir = cache_dir / "Teologia_Reformada_Vol_01"
     (book1_dir / "auto").mkdir(parents=True)
+    (book1_dir / "auto" / "dummy.md").write_text("content", encoding="utf-8")
     
     wrapper = MineruWrapper(venv_dir=".venv", cache_dir=cache_dir, use_gpu=False)
     
@@ -29,6 +30,7 @@ def test_mineru_normalized_cache(tmp_path):
     # Livro com caracteres normalizados
     book_dir = cache_dir / "Livro_Com_Espacos_E_Acentos"
     (book_dir / "hybrid_auto").mkdir(parents=True)
+    (book_dir / "hybrid_auto" / "dummy.md").write_text("content", encoding="utf-8")
     
     wrapper = MineruWrapper(venv_dir=".venv", cache_dir=cache_dir, use_gpu=False)
     exists, path = wrapper.run(Path("Livro Com Espaços E Acentos.pdf"))

@@ -53,7 +53,7 @@ class FootnoteExtractor:
         """Divide um bloco de texto que possa conter mais de uma nota concatenada."""
         not_footnote_words = r'(?:(?:Pedro|João|Coríntios|Reis|Crônicas|Samuel|Tessalonicenses|Timóteo|Macabeus|Co|Ts|Tm|Sm|Rs|Cr|Pe|Jo|ACF|NVI|ARA|ARC|-|–|—|\$|%)\b)'
         pattern = re.compile(
-            rf'(?:^|(?<=[.\)\]!?\n])\s*(?:\$\^\s*|\^\s*|\[\s*)?|(?<=\^)\s*|(?<=\$\^)\s*)(\d+)(?:\]|\.)?\s+(?!{not_footnote_words})(?=[A-ZÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑa-z"“\'~\\$\(])', 
+            rf'(?:^|(?<=[.\)\]!?\n])\s*|(?<=\^)\s*|(?<=\$\^)\s*|(?<=\[)\s*)(?:\$\^\s*|\^\s*|\[\s*)?(\d+)(?:\]|\.)?\s+(?!{not_footnote_words})(?=[A-ZÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑa-z"“\'~\\$\(])', 
             re.IGNORECASE
         )
         matches = []
