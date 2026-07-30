@@ -79,12 +79,11 @@ class MarkdownRefiner:
         """Junta parágrafos que foram quebrados indevidamente e garante quebras duplas."""
         
         # 1. Remover hífens de quebra de linha (de-hyphenation) - mais rigoroso
-        # Se houver uma letra, hífen, opcionalmente espaços e UMA quebra de linha
-        text = re.sub(r'([a-zA-Záàâãéèêíïóôõöúçñ])-\n\s*([a-z])', r'\1\2', text)
+        text = re.sub(r'([a-zA-Záàâãéèêíïóôõöúçñ])-\n+\s*([a-zA-Záàâãéèêíïóôõöúçñ])', r'\1\2', text)
 
-        # 2. Unir continuidade de frase (apenas se houver uma única quebra de linha e a próxima começar com minúscula)
-        # Protege contra cabeçalhos e listas
-        pattern = re.compile(r'([a-zA-Záàâãéèêíïóôõöúçñ\u0370-\u03FF,])\n(?![#\n\s\t*1-9\-])\s*([a-z\u0370-\u03FF])')
+        # 2. Unir continuidade de frase (inclusive através de \n\n do Mineru se quebrado no meio da frase)
+        # Protege contra cabeçalhos e listas numeradas (ex: 1. ou 2) ), mas permite versículos bíblicos (ex: 8:2) )
+        pattern = re.compile(r'([a-zA-Záàâãéèêíïóôõöúçñ\u0370-\u03FF,;—–-])\n+(?![#\s\t*\-]|###|\d+[\.\)]\s)\s*([a-z\u0370-\u03FF0-9])')
         text = pattern.sub(r'\1 \2', text)
 
         # 3. Unir padrões de diálogo/lista após dois-pontos

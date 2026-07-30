@@ -5,13 +5,17 @@ class FootnoteExtractor:
         # Regex para achar números colados ou quase colados (palavra1 ou palavra 1)
         # Precedente: Letras (latino/grego) ou pontuação de fechamento
         # Lookahead: Não pode ser seguido de ':' ou outros dígitos (evita 22:46)
-        self.stuck_num_pattern = re.compile(r'([a-zA-Z\u0370-\u03FFáàâãéèêíïóôõöúçñ\.,;?!\)"\'])\s?(\d+)(?![:\d])\b')
+        # Regex para achar números colados ou quase colados (palavra1 ou palavra 1 ou palavra^1)
+        self.stuck_num_pattern = re.compile(r'([a-zA-Z\u0370-\u03FFáàâãéèêíïóôõöúçñ\.,;?!\)"\'0-9])\s*(?:\^|\^\s*)?(\d+)(?![:\d])\b')
         
         # Regex para detectar início de nota em blocos de texto: "1. Texto" ou "1 Texto" ou "[1] Texto"
         self.note_start_pattern = re.compile(r'^\[?(\d+)\]?[\.\s]+(.*)', re.DOTALL)
 
     def is_garbage(self, text):
         """Identifica blocos descartados que não são notas (branding, URLs, rodapés de página)."""
+        # Se começar como nota numerada, não é lixo de cabeçalho/rodapé
+        if re.match(r'^\s*\[?\d+\]?[\.\s]+', text.strip()):
+            return False
         garbage_patterns = [
             r'www\.', r'\.com', r'http', r'@', 
             r'INSTITUTO REFORMADO', r'santoevangelho',
@@ -23,14 +27,57 @@ class FootnoteExtractor:
                 return True
         return False
 
+    def _find_anchors(self, main_text):
+        """Localiza âncoras potenciais de notas de rodapé no texto principal."""
+        anchors = set()
+        not_bible = r'(?!\s*(?:Pedro|João|Coríntios|Reis|Crônicas|Samuel|Tessalonicenses|Timóteo|Macabeus|Co|Ts|Tm|Sm|Rs|Cr|Pe|Jo)\b)'
+        
+        # Padrão 1: número colado (SEM ESPAÇO) após letra ou pontuação de fechamento
+        p1 = re.compile(r'(?<!\[)([a-zA-Z\u0370-\u03FFáàâãéèêíïóôõöúçñ\.,;?!\)"\'])(\d+)(?![:\d])' + not_bible, re.IGNORECASE)
+        for m in p1.finditer(main_text):
+            anchors.add(m.group(2))
+            
+        # Padrão 2: número após marcador de sobrescrito ^ (com ou sem espaços ao redor, ex: 3:20 ^ 2 ou palavra^15)
+        p2 = re.compile(r'(?<!\[)\^\s*(\d+)(?![:\d])' + not_bible, re.IGNORECASE)
+        for m in p2.finditer(main_text):
+            anchors.add(m.group(1))
+            
+        # Padrão 3: casos como "177)" onde o número da nota ficou colado em dígito antes de parêntese/pontuação
+        p3 = re.compile(r'(?<!\[)\b(\d{1,2})(\d)(?=[\)\.,;?!])')
+        for m in p3.finditer(main_text):
+            anchors.add(m.group(2))
+            
+        return anchors
+
+    def _split_block_footnotes(self, text, anchors):
+        """Divide um bloco de texto que possa conter mais de uma nota concatenada."""
+        not_footnote_words = r'(?:Pedro|João|Coríntios|Reis|Crônicas|Samuel|Tessalonicenses|Timóteo|Macabeus|Co|Ts|Tm|Sm|Rs|Cr|Pe|Jo|-|–|—|\$|%)\b'
+        pattern = re.compile(rf'(?:^|(?<=\s))(?:\[|\^\s*)?(\d+)(?:\]|\.)?\s+(?!{not_footnote_words})(?=[A-ZÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑa-z"“\'A-Z0-9~])', re.IGNORECASE)
+        matches = []
+        for m in pattern.finditer(text):
+            num = m.group(1)
+            if m.start() == 0 or num in anchors:
+                matches.append((m.start(), m.end(), num))
+        
+        if not matches:
+            return []
+        
+        results = []
+        for i, (start, end, num) in enumerate(matches):
+            next_start = matches[i + 1][0] if i + 1 < len(matches) else len(text)
+            content = text[end:next_start].strip()
+            content = re.sub(r'^[\~\^\s]+', '', content).strip()
+            content = re.sub(r'[ \t]+', ' ', content.replace('~', ' ')).strip()
+            results.append((num, content))
+        return results
+
     def extract_and_split(self, main_text, raw_blocks):
         """
         Lógica de BUSCA REVERSA: 
         1. Identifica números potenciais no corpo (âncoras).
         2. Busca esses números nos blocos descartados.
         """
-        # 1. Identifica todas as âncoras potenciais no corpo do texto
-        anchors = set(m.group(2) for m in self.stuck_num_pattern.finditer(main_text))
+        anchors = self._find_anchors(main_text)
         
         extracted = {}
         last_num = None
@@ -41,20 +88,15 @@ class FootnoteExtractor:
                 last_num = None
                 continue
             
-            # Tenta encontrar início de nota (ex: "1. " ou "1 " ou "[1]")
-            match_start = self.note_start_pattern.match(text)
+            notes_in_block = self._split_block_footnotes(text, anchors)
             
-            if match_start:
-                num = match_start.group(1)
-                content = match_start.group(2).strip()
-                
-                # SÓ ACEITA SE HOUVER ÂNCORA NO TEXTO (Busca Reversa)
-                if num in anchors:
-                    extracted[num] = content
-                    last_num = num
-                else:
-                    last_num = None 
-            
+            if notes_in_block:
+                for num, content in notes_in_block:
+                    if num in anchors and num not in extracted:
+                        extracted[num] = content
+                        last_num = num
+                    else:
+                        last_num = None
             elif last_num and last_num in extracted:
                 # CONTINUIDADE: Se houver texto sem número novo, anexa ao anterior
                 extracted[last_num] += " " + text
@@ -69,13 +111,21 @@ class FootnoteExtractor:
         """
         Substitui 'palavra1' por 'palavra[^1]' apenas se a nota existir.
         """
-        # Ordenamos do maior para o menor para evitar que '11' seja pego por '1'
+        not_bible = r'(?!\s*(?:Pedro|João|Coríntios|Reis|Crônicas|Samuel|Tessalonicenses|Timóteo|Macabeus|Co|Ts|Tm|Sm|Rs|Cr|Pe|Jo)\b)'
         sorted_nums = sorted(footnotes.keys(), key=int, reverse=True)
         
         for num in sorted_nums:
-            # Pattern rigoroso: exige colagem imediata
-            pattern = re.compile(rf'([a-zA-Z\u0370-\u03FFáàâãéèêíïóôõöúçñ\.,;?!\)"\'])({num})(?![:\d])\b')
+            # 1. Colado (SEM espaço) após letra ou pontuação de fechamento (ex: palavra1 ou SEVERA1)
+            pattern = re.compile(rf'(?<!\[)([a-zA-Z\u0370-\u03FFáàâãéèêíïóôõöúçñ\.,;?!\)"\'])({num})(?![:\d]){not_bible}', re.IGNORECASE)
             text = pattern.sub(rf'\1[^{num}]', text)
+            
+            # 2. Com ^ (ex: 3:20 ^ 2 -> 3:20[^2] ou palavra ^ 15 -> palavra[^15])
+            pattern_caret = re.compile(rf'(?<!\[)(?:\s*\^\s*|\^)({num})(?![:\d]){not_bible}', re.IGNORECASE)
+            text = pattern_caret.sub(rf'[^{num}]', text)
+            
+            # 3. Casos colados em dígito anterior a parênteses/pontuação (ex: 177) -> 17[^7]) )
+            pattern_stuck_digit = re.compile(rf'(?<!\[)\b(\d{{1,2}})({num})(?=[\)\.,;?!])')
+            text = pattern_stuck_digit.sub(rf'\1[^{num}]', text)
             
         return text
 

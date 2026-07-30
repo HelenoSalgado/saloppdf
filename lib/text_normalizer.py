@@ -38,7 +38,7 @@ class TextNormalizer:
             vers = m.group(4).replace(" ", "")
             return f"{num_prefix}{book} {cap}.{vers}"
 
-        text = re.sub(r'([1-3]\s+)?([A-Z]\s*[a-z]?)\s*~\s*(\d+(?:\s+\d+)*)\s*\.\s*(\d+(?:\s+\d+)*)', 
+        text = re.sub(r'([1-3]\s+)?([A-Z]\s*[a-z]?)\s*~?\s*(\d+(?:\s+\d+)*)\s*\.\s*(\d+(?:\s+\d+)*)', 
                       fix_biblical, text)
 
         # 3. Limpeza de underscores residuais entre letras

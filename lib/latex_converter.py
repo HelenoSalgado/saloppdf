@@ -66,11 +66,15 @@ class LatexConverter:
         # 4. Remove delimitadores de modo matemático $ e $$
         text = re.sub(r'\${1,2}(.*?)\${1,2}', r'\1', text)
 
-        # 5. Limpeza de barras invertidas residuais (de comandos) e chaves
+        # 5. Limpeza de barras invertidas residuais (de comandos), chaves e tildes de espaço inquebrável (~)
         text = re.sub(r'\\[a-zA-Z]+', '', text) # Remove comandos órfãos
-        text = text.replace('{', '').replace('}', '').replace('\\', '')
+        text = text.replace('{', '').replace('}', '').replace('\\', '').replace('~', ' ')
         
-        # 6. Normalização de espaços horizontais
+        # 6. Normalização de números quebrados por espaços e pontuação bíblica (ex: 3: 2 4 -> 3:24, 2 3 -> 23)
+        text = re.sub(r'(\d)\s*:\s*(\d)', r'\1:\2', text)
+        text = re.sub(r'(?<=\d)\s+(?=\d)', '', text)
+        
+        # 7. Normalização de espaços horizontais
         text = re.sub(r'[ \t]+', ' ', text)
 
         return text.strip()
