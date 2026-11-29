@@ -7,6 +7,8 @@ from lib.footnote_extractor import FootnoteExtractor
 from lib.latex_converter import LatexConverter
 from lib.text_normalizer import TextNormalizer
 from lib.quote_converter import QuoteConverter
+from lib.heading_organizer import HeadingOrganizer
+from lib.page_aware_refiner import PageAwareMarkdownRefiner, RefinedDocument
 from core.globals.regex_catalog import RegexCatalog
 
 class MarkdownRefiner:
@@ -18,6 +20,7 @@ class MarkdownRefiner:
         self.latex_converter = LatexConverter()
         self.normalizer = TextNormalizer()
         self.quote_converter = QuoteConverter()
+        self.heading_organizer = HeadingOrganizer()
         for d in [self.md_dir, self.json_dir]: d.mkdir(parents=True, exist_ok=True)
 
     def _get_hash(self, file_path):
@@ -158,7 +161,10 @@ class MarkdownRefiner:
         # 4. Converter parágrafos de citação para formato Markdown em bloco (> )
         md_text = self.quote_converter.convert(md_text)
 
-        # 5. Formatar Markdown Final e Lista de Notas
+        # 5. Organizar e Estruturar Hierarquia de Cabeçalhos (#, ##, ###)
+        md_text = self.heading_organizer.process(md_text)
+
+        # 6. Formatar Markdown Final e Lista de Notas
         md_text = md_text.strip() + "\n\n"
         if footnotes:
             for num in sorted(footnotes.keys(), key=int):
@@ -174,3 +180,27 @@ class MarkdownRefiner:
             shutil.copy(img_src_dir / img_map[h], self.md_dir / book_img_subdir / img_map[h])
 
         return md_text, to_keep_hashes, img_map
+
+    def refine_page_aware(
+        self,
+        book_name: str,
+        mineru_auto_dir: str | Path,
+        *,
+        contenthash: str = "",
+        write_outputs: bool = False,
+    ) -> RefinedDocument:
+        """Refina saída do MinerU preservando marcações de página (`<!-- page: N -->`)."""
+        refiner = PageAwareMarkdownRefiner()
+        doc = refiner.refine_mineru_dir(
+            title=book_name,
+            mineru_auto_dir=Path(mineru_auto_dir),
+            contenthash=contenthash,
+        )
+        if write_outputs:
+            stem = contenthash or book_name
+            (self.md_dir / f"{stem}.md").write_text(doc.markdown, encoding="utf-8")
+            (self.json_dir / f"{stem}.json").write_text(
+                json.dumps(doc.to_dict(), indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        return doc

@@ -42,3 +42,6 @@ cache_list.txt
 *.onnx
 lib/kokoro_assets/
 training/academic_gpt_base.pt
+*.egg-info/
+scripts/llm/training/datasets/*.jsonl
+training/datasets/*.jsonl

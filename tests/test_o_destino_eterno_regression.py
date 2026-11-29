@@ -4,6 +4,7 @@ from lib.markdown_refiner import MarkdownRefiner
 
 CACHE_AUTO_DIR = Path("output/.mineru_cache/O DESTINO ETERNO DOS BEBÊS QUE MORREM PRECOCEMENTE E DAS PESSOAS COM DEFICIÊNCIA INTELECTUAL SEVERA/auto")
 
+@pytest.mark.skipif(not CACHE_AUTO_DIR.exists(), reason="Cache local do MinerU ausente neste ambiente")
 def test_o_destino_eterno_regression(tmp_path):
     """
     Teste de regressão usando o cache já gerado pelo Mineru para o arquivo:
@@ -62,9 +63,10 @@ def test_o_destino_eterno_regression(tmp_path):
     extracted_count = md_text.count("[^") // 2  # Cada nota tem [^N] no texto e [^N]: no rodapé
     assert extracted_count >= 34, f"Esperado pelo menos 34 notas extraídas, mas foram encontradas cerca de {extracted_count}"
 
-    # 8. Verificar conversão de parágrafos de citação para Markdown em bloco (> ) e remoção de aspas redundantes
+    # 8. Verificar conversão de parágrafos de citação para Markdown em bloco (> ) precedidos por dois pontos
     assert "> E assim removemos o estigma de absurdo" in md_text, "Falha na conversão para citação Markdown (> E assim removemos...)"
     assert "“E assim removemos o estigma" not in md_text, "Aspas redundantes não foram removidas do início da citação Markdown"
     assert "conveniente[^17]." in md_text, "Aspas de fechamento redundantes no fim da citação não foram removidas adequadamente"
-    assert "> Os calvinistas, naturalmente, afirmam" in md_text, "Falha na conversão do parágrafo de citação dos calvinistas para > "
-    assert "na Cruz[^8]." in md_text, "Aspas redundantes ao fim do bloco antes do ponto não foram limpas"
+    # Parágrafo narrativo iniciado com aspas sem precedência de ':' mantém suas aspas originais
+    assert "“Os calvinistas, naturalmente, afirmam" in md_text, "Parágrafo sem precedência de dois pontos deve manter suas aspas intactas no texto corrido"
+    assert "na Cruz[^8]”." in md_text, "Aspas originais do parágrafo narrativo devem ser preservadas"

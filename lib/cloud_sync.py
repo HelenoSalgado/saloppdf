@@ -60,10 +60,11 @@ class CloudSync:
             print(f"[!] Erro no upload: {res.text}")
 
 if __name__ == "__main__":
-    # Exemplo de uso para um livro específico
-    WORKER_URL = "https://example.workers.dev"
+    WORKER_URL = os.getenv("CLOUDFLARE_WORKER_URL", "").strip()
+    if not WORKER_URL:
+        raise SystemExit("Defina CLOUDFLARE_WORKER_URL antes de executar a sincronizacao.")
     syncer = CloudSync("output", WORKER_URL)
-    
+
     # Podemos rodar para todos os MDs encontrados
     for md in Path("output/markdown").glob("*.md"):
         syncer.sync_book(md.stem)
